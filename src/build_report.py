@@ -44,33 +44,33 @@ pdfmetrics.registerFont(TTFont("DVM", str(FONT_DIR / "DejaVuSansMono.ttf")))
 pdfmetrics.registerFontFamily("DV", normal="DV", bold="DVB", italic="DVI", boldItalic="DVB")
 
 NAVY = colors.HexColor("#0F172A")
-SLATE = colors.HexColor("#475569")
+SLATE = colors.HexColor("#334155")
 LIGHT_BG = colors.HexColor("#F8FAFC")
 BLUE = colors.HexColor("#1D4ED8")
 BLUE_SOFT = colors.HexColor("#EFF6FF")
 AMBER = colors.HexColor("#D97706")
 AMBER_SOFT = colors.HexColor("#FFFBEB")
-RED = colors.HexColor("#DC2626")
+RED = colors.HexColor("#B91C1C")
 GREEN = colors.HexColor("#15803D")
-BORDER = colors.HexColor("#CBD5E1")
+BORDER = colors.HexColor("#94A3B8")
 
 
 def build_styles() -> dict[str, ParagraphStyle]:
     base = getSampleStyleSheet()
     return {
-        "kicker": ParagraphStyle("kicker", fontName="DVB", fontSize=7.5, textColor=BLUE, spaceAfter=2, leading=10),
-        "title": ParagraphStyle("title", fontName="DVB", fontSize=18, textColor=NAVY, spaceAfter=4, leading=22),
-        "subtitle": ParagraphStyle("subtitle", fontName="DV", fontSize=9.2, textColor=SLATE, spaceAfter=8, leading=12.5),
-        "h1": ParagraphStyle("h1", fontName="DVB", fontSize=13, textColor=NAVY, spaceBefore=10, spaceAfter=5, leading=16),
-        "h2": ParagraphStyle("h2", fontName="DVB", fontSize=10.2, textColor=NAVY, spaceBefore=7, spaceAfter=3, leading=13),
-        "body": ParagraphStyle("body", fontName="DV", fontSize=8.4, textColor=NAVY, spaceAfter=4, leading=11.8),
-        "body_sm": ParagraphStyle("body_sm", fontName="DV", fontSize=7.5, textColor=SLATE, spaceAfter=3, leading=10.2),
-        "cell": ParagraphStyle("cell", fontName="DV", fontSize=6.9, textColor=NAVY, leading=9.2),
-        "cell_b": ParagraphStyle("cell_b", fontName="DVB", fontSize=6.9, textColor=NAVY, leading=9.2),
-        "cell_w": ParagraphStyle("cell_w", fontName="DVB", fontSize=7.0, textColor=colors.white, leading=9.2),
-        "memo_hdr": ParagraphStyle("memo_hdr", fontName="DVB", fontSize=15.5, textColor=colors.white, leading=19),
-        "memo_sub": ParagraphStyle("memo_sub", fontName="DV", fontSize=8.0, textColor=colors.HexColor("#CBD5E1"), leading=11),
-        "sql": ParagraphStyle("sql", fontName="DVM", fontSize=5.8, textColor=colors.HexColor("#1E293B"), leading=7.5),
+        "kicker": ParagraphStyle("kicker", fontName="DVB", fontSize=7.8, textColor=BLUE, spaceAfter=2, leading=10.5),
+        "title": ParagraphStyle("title", fontName="DVB", fontSize=18.5, textColor=NAVY, spaceAfter=4, leading=22.5),
+        "subtitle": ParagraphStyle("subtitle", fontName="DV", fontSize=9.4, textColor=SLATE, spaceAfter=8, leading=13),
+        "h1": ParagraphStyle("h1", fontName="DVB", fontSize=13.5, textColor=NAVY, spaceBefore=9, spaceAfter=5, leading=16.5),
+        "h2": ParagraphStyle("h2", fontName="DVB", fontSize=10.6, textColor=NAVY, spaceBefore=7, spaceAfter=3.5, leading=13.5),
+        "body": ParagraphStyle("body", fontName="DV", fontSize=8.8, textColor=NAVY, spaceAfter=4.5, leading=12.4),
+        "body_sm": ParagraphStyle("body_sm", fontName="DV", fontSize=7.8, textColor=SLATE, spaceAfter=3, leading=10.8),
+        "cell": ParagraphStyle("cell", fontName="DV", fontSize=7.3, textColor=NAVY, leading=9.8),
+        "cell_b": ParagraphStyle("cell_b", fontName="DVB", fontSize=7.3, textColor=NAVY, leading=9.8),
+        "cell_w": ParagraphStyle("cell_w", fontName="DVB", fontSize=7.4, textColor=colors.white, leading=9.8),
+        "memo_hdr": ParagraphStyle("memo_hdr", fontName="DVB", fontSize=16.5, textColor=colors.white, leading=20),
+        "memo_sub": ParagraphStyle("memo_sub", fontName="DV", fontSize=8.3, textColor=colors.HexColor("#E2E8F0"), leading=11.5),
+        "sql": ParagraphStyle("sql", fontName="DVM", fontSize=6.4, textColor=colors.HexColor("#0F172A"), leading=8.4),
     }
 
 
@@ -81,7 +81,7 @@ def make_table(data, col_widths, header_bg=NAVY, zebra=True, font_size=6.8, pad=
         ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
         ("FONTNAME", (0, 0), (-1, 0), "DVB"),
         ("FONTSIZE", (0, 0), (-1, -1), font_size),
-        ("GRID", (0, 0), (-1, -1), 0.35, BORDER),
+        ("GRID", (0, 0), (-1, -1), 0.45, BORDER),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("TOPPADDING", (0, 0), (-1, -1), pad),
         ("BOTTOMPADDING", (0, 0), (-1, -1), pad),
@@ -96,12 +96,22 @@ def make_table(data, col_widths, header_bg=NAVY, zebra=True, font_size=6.8, pad=
     return t
 
 
+# Ensure sharp 400 DPI charts embedded at full width with crisp vector fonts
+def make_section_divider():
+    t = Table([[""]], colWidths=[A4[0] - 3.0 * cm], rowHeights=[1.5])
+    t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), BLUE), ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+    return t
+
+
 def add_page_footer(canvas, doc):
     canvas.saveState()
-    canvas.setFont("DV", 7)
+    canvas.setStrokeColor(BORDER)
+    canvas.setLineWidth(0.5)
+    canvas.line(1.5 * cm, 1.25 * cm, A4[0] - 1.5 * cm, 1.25 * cm)
+    canvas.setFont("DV", 7.3)
     canvas.setFillColor(SLATE)
-    canvas.drawString(1.5 * cm, 0.9 * cm, "Zippto Night Owl · India AI Open Round 2 · Data Analyst (Gen AI) Build")
-    canvas.drawRightString(A4[0] - 1.5 * cm, 0.9 * cm, f"Page {doc.page}")
+    canvas.drawString(1.5 * cm, 0.85 * cm, "Zippto Night Owl  |  India AI Open Round 2  |  Data Analyst (Gen AI) Build")
+    canvas.drawRightString(A4[0] - 1.5 * cm, 0.85 * cm, f"Page {doc.page}")
     canvas.restoreState()
 
 
@@ -110,7 +120,9 @@ def img_box(path: Path, width_cm: float = 17.6):
     with PILImage.open(path) as im:
         w, h = im.size
     ratio = h / w
-    return Image(str(path), width=width_cm * cm, height=width_cm * ratio * cm)
+    img = Image(str(path), width=width_cm * cm, height=width_cm * ratio * cm, kind="proportional")
+    img.hAlign = "CENTER"
+    return img
 
 
 def main() -> None:
@@ -148,6 +160,7 @@ def main() -> None:
         bottomMargin=1.4 * cm,
         title="Zippto Night Owl — Analytics Report & CFO Memo",
         author="Rishabh",
+        pageCompression=1,
     )
 
     story = []
@@ -283,12 +296,12 @@ def main() -> None:
     story.append(Paragraph("SECTION 1 · M1 DATA QUALITY &amp; CLEANING PIPELINE", st["kicker"]))
     story.append(Paragraph("Data Quality Audit: Issues, Counts Before/After &amp; Fixes", st["h1"]))
     story.append(Paragraph(
-        "All cleaning ran reproducibly in DuckDB SQL (<code>sql/01_clean_and_audit.sql</code>) over <b>340,249 raw order rows</b> "
+        "All cleaning ran reproducibly in DuckDB SQL (<font name='DVM'>sql/01_clean_and_audit.sql</font>) over <b>340,249 raw order rows</b> "
         "(3 Aug – 22 Nov 2026 IST; refund rows cross into 23 Nov due to the +6h timestamp lag). "
         "Three critical traps would silently corrupt every downstream KPI if missed: "
-        "(1) <b>cross-system UTC/IST duplicates</b> (exact <code>SELECT DISTINCT *</code> catches only 1,133 vs <b>3,702</b> true <code>order_id</code> duplicates), "
-        "(2) <b>UTC timestamps</b> in <code>legacy_pos</code> (<b>102,224 raw rows</b>; leaving them unconverted flips night/day for <b>17,710 raw / 15,484 clean delivered orders</b>), and "
-        "(3) <b>refund timestamps lagged +6.0 hours</b> (<b>4,303 of 10,005 refunds</b> cross the midnight/4 AM boundary if aggregated by refund timestamp instead of parent <code>order_id</code>).",
+        "(1) <b>cross-system UTC/IST duplicates</b> (exact <font name='DVM'>SELECT DISTINCT *</font> catches only 1,133 vs <b>3,702</b> true <font name='DVM'>order_id</font> duplicates), "
+        "(2) <b>UTC timestamps</b> in <font name='DVM'>legacy_pos</font> (<b>102,224 raw rows</b>; leaving them unconverted flips night/day for <b>17,710 raw / 15,484 clean delivered orders</b>), and "
+        "(3) <b>refund timestamps lagged +6.0 hours</b> (<b>4,303 of 10,005 refunds</b> cross the midnight/4 AM boundary if aggregated by refund timestamp instead of parent <font name='DVM'>order_id</font>).",
         st["body"],
     ))
 
@@ -326,10 +339,11 @@ def main() -> None:
     side = Table([[c_tbl, Spacer(0.5 * cm, 1), ca_tbl]], colWidths=[7.5 * cm, 0.6 * cm, 9.2 * cm])
     side.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
     story.append(side)
+    # Check font size in table header line (<font name='DVM'> -> mono font)
     story.append(Paragraph(
         f"<i>Sanity checks passed:</i> Pre-launch night orders = <b>0</b> (confirming exact UTC→IST alignment); "
         f"unmapped cities = <b>0</b>; order-vs-store city mismatches = <b>0</b>; refund rows missing parent DELIVERED order = <b>0</b> "
-        f"(all 10,005 matched uniquely after stripping <code>-R</code>); post-cleaning <code>discount &gt; gmv</code> = <b>0</b> (all 171 were QA test orders).",
+        f"(all 10,005 matched uniquely after stripping <font name='DVM'>-R</font>); post-cleaning <font name='DVM'>discount &gt; gmv</font> = <b>0</b> (all 171 were QA test orders).",
         st["body_sm"],
     ))
     story.append(PageBreak())
@@ -340,7 +354,7 @@ def main() -> None:
     story.append(Paragraph("SECTION 2 · M2 UNIT ECONOMICS", st["kicker"]))
     story.append(Paragraph("Contribution Margin Build-Up: Night vs Day, Hour Band &amp; City", st["h1"]))
     story.append(Paragraph(
-        "Per <code>cost_sheet.json</code>: <b>Net Revenue = 22% × (GMV − discount) + delivery fee</b>. "
+        "Per <font name='DVM'>cost_sheet.json</font>: <b>Net Revenue = 22% × (GMV − discount) + delivery fee</b>. "
         "<b>Contribution Margin = Net Revenue − rider cost (₹58 00–04h / ₹42 04–06h &amp; 22–24h / ₹34 06–22h) − ₹7 packaging − allocated night store cost</b> "
         "(₹2,300/store/night across all 16 night-enabled stores × 56 post-launch nights = 896 store-nights = ₹20,60,800). "
         "We also report a <b>net-of-refunds sensitivity</b> subtracting 22% of refunded GMV (−₹24.36 vs −₹21.52/night order).",
@@ -438,7 +452,7 @@ def main() -> None:
     story.append(make_table(qt_data, [0.9 * cm, 6.8 * cm, W - 7.7 * cm], pad=3.5))
     story.append(Spacer(1, 0.28 * cm))
 
-    story.append(Paragraph("Reproducible SQL Queries (`sql/02_twelve_questions.sql`)", st["h2"]))
+    story.append(Paragraph("Reproducible SQL Queries (<font name='DVM'>sql/02_twelve_questions.sql</font>)", st["h2"]))
     for qk in [f"Q{i}" for i in range(1, 13)]:
         qsql = s["twelve_questions"][qk]["sql"]
         block = KeepTogether([
@@ -566,23 +580,23 @@ def main() -> None:
     ai_data = [
         [Paragraph("Dimension", st["cell_w"]), Paragraph("Specific Evidence from This Project", st["cell_w"])],
         [Paragraph("<b>Where AI Helped</b>", st["cell_b"]),
-         Paragraph("Accelerated boilerplate DuckDB SQL (UTC→IST window, <code>store_night_grid</code> cross-join, <code>exp_user_metrics</code>), "
+         Paragraph("Accelerated boilerplate DuckDB SQL (UTC→IST window, <font name='DVM'>store_night_grid</font> cross-join, <font name='DVM'>exp_user_metrics</font>), "
                    "Plotly interactive Streamlit UI scaffolding, ReportLab Unicode PDF layout, and reproducible Jupyter notebook packaging.", st["cell"])],
         [Paragraph("<b>How I Verified It</b>", st["cell_b"]),
          Paragraph("(1) Checked row counts before/after every SQL step; (2) confirmed <b>0 pre-launch night orders</b> after UTC→IST conversion; "
                    "(3) verified all duplicate pairs matched on every financial/time column post-conversion; (4) checked <b>0 orphan refund rows</b>; "
                    "(5) confirmed <b>0 discount &gt; GMV</b> rows after test removal; (6) benchmarked Holt-Winters against seasonal naive on a 14-day holdout; "
-                   "(7) drove dashboard, notebook, charts, and PDF from one <code>summary_metrics.json</code> source of truth so zero numbers drift.", st["cell"])],
+                   "(7) drove dashboard, notebook, charts, and PDF from one <font name='DVM'>summary_metrics.json</font> source of truth so zero numbers drift.", st["cell"])],
         [Paragraph("<b>Concrete Place AI Was Wrong</b>", st["cell_b"]),
-         Paragraph("First-pass AI-generated cleaning used <code>SELECT DISTINCT *</code> to deduplicate orders and grouped refunds by <code>refund.created_at_ist</code>. "
+         Paragraph("First-pass AI-generated cleaning used <font name='DVM'>SELECT DISTINCT *</font> to deduplicate orders and grouped refunds by <font name='DVM'>refund.created_at_ist</font>. "
                    "Manual profiling caught TWO silent bugs: (a) exact-row dedup removed only <b>1,133</b> rows, missing <b>2,569 cross-system / spelling duplicates</b> "
-                   "(true total: <b>3,702</b> <code>order_id</code> duplicates); and (b) every refund is stamped <b>exactly +6.0 hours after its parent order</b>, "
+                   "(true total: <b>3,702</b> <font name='DVM'>order_id</font> duplicates); and (b) every refund is stamped <b>exactly +6.0 hours after its parent order</b>, "
                    "so grouping by refund timestamp misclassified <b>4,303 of 10,005 refunds</b> across the midnight/4 AM boundary, massively skewing night refund rate and net GMV!", st["cell"])],
     ]
     story.append(make_table(ai_data, [4.2 * cm, W - 4.2 * cm], header_bg=NAVY, pad=5))
     story.append(Spacer(1, 0.25 * cm))
     story.append(Paragraph(
-        "<b>Bonus #3 — \"Ask the Data\" Chat:</b> Included live inside Tab 7 of the Streamlit dashboard (<code>app.py</code> / <code>src/ask_data.py</code>). "
+        "<b>Bonus #3 — \"Ask the Data\" Chat:</b> Included live inside Tab 7 of the Streamlit dashboard (<font name='DVM'>app.py</font> / <font name='DVM'>src/ask_data.py</font>). "
         "Runs API-key-free against DuckDB Parquet views, displays generated SQL + data table for every prompt, and provides a safe read-only SQL sandbox.",
         st["body_sm"],
     ))

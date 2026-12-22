@@ -32,17 +32,23 @@ GREEN = "#16A34A"
 
 plt.rcParams.update({
     "font.family": "DejaVu Sans",
-    "axes.edgecolor": "#CBD5E1",
-    "axes.linewidth": 0.8,
-    "axes.titlesize": 12,
+    "axes.edgecolor": "#94A3B8",
+    "axes.linewidth": 0.9,
+    "axes.titlesize": 13.5,
     "axes.titleweight": "bold",
-    "axes.labelsize": 10,
-    "xtick.labelsize": 9,
-    "ytick.labelsize": 9,
+    "axes.labelsize": 11,
+    "axes.labelweight": "bold",
+    "xtick.labelsize": 9.8,
+    "ytick.labelsize": 9.8,
     "figure.facecolor": "white",
     "axes.facecolor": "white",
-    "grid.color": "#E2E8F0",
+    "grid.color": "#CBD5E1",
     "grid.linewidth": 0.7,
+    "text.antialiased": True,
+    "lines.antialiased": True,
+    "savefig.dpi": 400,
+    "savefig.facecolor": "white",
+    "savefig.pad_inches": 0.14,
 })
 
 
@@ -74,7 +80,7 @@ def chart_waterfall(summary: dict) -> None:
         heights = [abs(v) for v in vals]
         colors = [BLUE, RED, AMBER, "#7C3AED", accent if vals[-1] >= 0 else RED]
         bars = ax.bar(labels, heights, bottom=[b if i < 4 else min(0, vals[-1]) for i, b in enumerate(bottoms)],
-                      color=colors, width=0.58, edgecolor="white", linewidth=0.8)
+                      color=colors, width=0.68, edgecolor="white", linewidth=0.8)
         # Fix first bar bottom
         bars[0].set_y(0)
         bars[0].set_height(vals[0])
@@ -91,23 +97,33 @@ def chart_waterfall(summary: dict) -> None:
         ax.set_axisbelow(True)
         for i, v in enumerate(vals):
             if i == 0:
-                y_pos = v + 3
+                y_pos = v + 3.5
                 va = "bottom"
+                txt = f"₹{v:.2f}"
+                color_txt = NAVY
             elif i < 4:
-                y_pos = bottoms[i] + heights[i] / 2
-                va = "center"
+                if heights[i] > 18:
+                    y_pos = bottoms[i] + heights[i] / 2
+                    va = "center"
+                    color_txt = "white"
+                else:
+                    y_pos = bottoms[i] + heights[i] + 3.5
+                    va = "bottom"
+                    color_txt = NAVY
+                txt = "₹0.00" if abs(v) < 0.005 else f"−₹{abs(v):.2f}"
             else:
                 y_pos = v + (4 if v >= 0 else -4)
                 va = "bottom" if v >= 0 else "top"
-            txt = f"₹{v:+.2f}" if (i > 0 and i < 4) else f"₹{v:.2f}"
-            color_txt = "white" if (1 <= i <= 3 and heights[i] > 18) else NAVY
-            ax.text(i, y_pos, txt, ha="center", va=va, fontsize=8.5, fontweight="bold", color=color_txt)
+                txt = f"−₹{abs(v):.2f}" if v < 0 else f"₹{v:.2f}"
+                color_txt = NAVY
+            bar_fs = 8.4 if (1 <= i <= 3 and heights[i] > 18) else 9.0
+            ax.text(i, y_pos, txt, ha="center", va=va, fontsize=bar_fs, fontweight="bold", color=color_txt)
 
     axes[0].set_ylabel("INR per Delivered Order (₹)")
     axes[0].set_ylim(-60, 175)
     fig.suptitle("Unit Economics Waterfall: Contribution Margin per Order (Since Launch)", fontsize=13.5, fontweight="bold", color=NAVY, y=1.01)
     fig.tight_layout()
-    fig.savefig(CHARTS / "01_unit_economics_waterfall.png", dpi=220, bbox_inches="tight")
+    fig.savefig(CHARTS / "01_unit_economics_waterfall.png", dpi=400, bbox_inches="tight", pad_inches=0.14)
     plt.close(fig)
 
 
@@ -143,7 +159,7 @@ def chart_hour_band() -> None:
     ax1.legend(lines1 + lines2, labels1 + labels2, loc="upper left", frameon=True)
     ax1.set_title("Contribution Margin per Order & Volume by Hour Band (IST, Since Launch)", pad=12, color=NAVY)
     fig.tight_layout()
-    fig.savefig(CHARTS / "02_cm_by_hour_band.png", dpi=220, bbox_inches="tight")
+    fig.savefig(CHARTS / "02_cm_by_hour_band.png", dpi=400, bbox_inches="tight", pad_inches=0.14)
     plt.close(fig)
 
 
@@ -183,7 +199,7 @@ def chart_city_night() -> None:
 
     fig.suptitle("Night Economics by City (Since Launch: 4 Night-Enabled Stores/City × 56 Nights)", fontsize=13, fontweight="bold", color=NAVY, y=1.02)
     fig.tight_layout()
-    fig.savefig(CHARTS / "03_city_night_economics.png", dpi=220, bbox_inches="tight")
+    fig.savefig(CHARTS / "03_city_night_economics.png", dpi=400, bbox_inches="tight", pad_inches=0.14)
     plt.close(fig)
 
 
@@ -222,7 +238,7 @@ def chart_novelty() -> None:
 
     fig.suptitle("Experiment Readout: Weekly Volume & Novelty Effect Over 8 Post-Launch Weeks", fontsize=13, fontweight="bold", color=NAVY, y=1.02)
     fig.tight_layout()
-    fig.savefig(CHARTS / "04_experiment_novelty.png", dpi=220, bbox_inches="tight")
+    fig.savefig(CHARTS / "04_experiment_novelty.png", dpi=400, bbox_inches="tight", pad_inches=0.14)
     plt.close(fig)
 
 
@@ -269,7 +285,7 @@ def chart_experiment_effects() -> None:
     fig.text(0.5, -0.02, "Note: Negative % on CM/order or CM/user reflects change vs control baseline sign (see exact ₹ differences in report table).",
              ha="center", fontsize=8, color=SLATE)
     fig.tight_layout()
-    fig.savefig(CHARTS / "05_experiment_effects.png", dpi=220, bbox_inches="tight")
+    fig.savefig(CHARTS / "05_experiment_effects.png", dpi=400, bbox_inches="tight", pad_inches=0.14)
     plt.close(fig)
 
 
@@ -294,7 +310,7 @@ def chart_forecast() -> None:
     ax.grid(alpha=0.5)
     ax.legend(loc="upper right", frameon=True, fontsize=8.5)
     fig.tight_layout()
-    fig.savefig(CHARTS / "06_forecast_4weeks.png", dpi=220, bbox_inches="tight")
+    fig.savefig(CHARTS / "06_forecast_4weeks.png", dpi=400, bbox_inches="tight", pad_inches=0.14)
     plt.close(fig)
 
 
@@ -317,7 +333,7 @@ def chart_halo() -> None:
     ax.legend(frameon=True)
     ax.set_ylim(0, max(df["avg_post_day_orders"].max(), df["avg_pre_day_orders"].max()) * 1.25)
     fig.tight_layout()
-    fig.savefig(CHARTS / "07_halo_effect_did.png", dpi=220, bbox_inches="tight")
+    fig.savefig(CHARTS / "07_halo_effect_did.png", dpi=400, bbox_inches="tight", pad_inches=0.14)
     plt.close(fig)
 
 
