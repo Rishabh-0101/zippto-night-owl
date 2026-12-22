@@ -1,0 +1,8 @@
+step_order,issue,rows_before,rows_affected,rows_after,fix_applied
+1,Raw rows ingested,340249,340249,340249,Loaded orders.csv (16 weeks: 3 Aug – 22 Nov 2026 IST; refunds cross into 23 Nov)
+2,UTC timestamps (source_system = legacy_pos),340249,102224,340249,"Converted ISO-8601 UTC (...Z) to IST (+05:30). Prevents 17,710 raw (15,602 clean delivered) night/day misclassifications."
+3,Duplicate order_id rows (incl. cross-system & exact),340249,3702,336547,"Deduplicated by order_id preferring app source (1,133 exact + 2,569 cross-system/spelling dups = 3,702 total removed)."
+4,"Test/QA orders (is_test = TRUE, C_TEST_QA, ₹1 GMV)",336547,900,335647,Removed 900 unique test orders (917 raw rows; 17 were duplicates; 171 had discount > ₹1 GMV).
+5,City spelling variants & trailing spaces,335647,100921,335647,"TRIM + LOWER mapped BLR/Bangalore/bengaluru -> Bengaluru, Bombay/mumbai -> Mumbai, Gurgaon/gurugram -> Gurugram, Hyd/hyderabad -> Hyderabad."
+6,"Refund rows (negative GMV, -R suffix, +6h timestamp)",335647,10005,325642,"Stripped -R suffix & joined refunds to parent DELIVERED order_id (4,303 refunds crossed night/day boundary if timestamp were used!)."
+7,Cancelled orders (no delivered_minutes),325642,8661,316981,"Excluded 8,661 cancelled orders from delivered-order KPIs; retained separately for cancellation rate diagnostics."

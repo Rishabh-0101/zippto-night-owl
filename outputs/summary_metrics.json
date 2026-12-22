@@ -1,0 +1,361 @@
+{
+  "utc_and_refund_audit": {
+    "raw_utc_rows": 102224,
+    "raw_ist_rows": 238025,
+    "raw_night_day_flipped": 17710,
+    "clean_deliv_flipped": 15484,
+    "refund_boundary_crossed": 4303
+  },
+  "twelve_questions": {
+    "Q1": {
+      "sql": "SELECT COUNT(*) AS delivered_orders_16w\nFROM fact_orders",
+      "rows": [
+        {
+          "delivered_orders_16w": 316981
+        }
+      ]
+    },
+    "Q2": {
+      "sql": "SELECT\n    RANK() OVER (ORDER BY SUM(net_gmv) DESC) AS city_rank,\n    city,\n    COUNT(*) AS orders,\n    ROUND(SUM(gmv), 2) AS gross_gmv_inr,\n    ROUND(SUM(refund_amount), 2) AS refunded_gmv_inr,\n    ROUND(SUM(net_gmv), 2) AS net_gmv_inr\nFROM fact_orders\nWHERE since_launch = TRUE\nGROUP BY city\nORDER BY net_gmv_inr DESC",
+      "rows": [
+        {
+          "city_rank": 1,
+          "city": "Bengaluru",
+          "orders": 58749,
+          "gross_gmv_inr": 32768928.7,
+          "refunded_gmv_inr": 645156.96,
+          "net_gmv_inr": 32123771.74
+        },
+        {
+          "city_rank": 2,
+          "city": "Mumbai",
+          "orders": 53326,
+          "gross_gmv_inr": 29750190.0,
+          "refunded_gmv_inr": 586162.51,
+          "net_gmv_inr": 29164027.49
+        },
+        {
+          "city_rank": 3,
+          "city": "Gurugram",
+          "orders": 31009,
+          "gross_gmv_inr": 17351666.92,
+          "refunded_gmv_inr": 334294.26,
+          "net_gmv_inr": 17017372.66
+        },
+        {
+          "city_rank": 4,
+          "city": "Hyderabad",
+          "orders": 30642,
+          "gross_gmv_inr": 17133019.82,
+          "refunded_gmv_inr": 317167.3,
+          "net_gmv_inr": 16815852.52
+        }
+      ]
+    },
+    "Q3": {
+      "sql": "SELECT\n    SUM(CASE WHEN day_part = 'Night' THEN 1 ELSE 0 END) AS night_orders,\n    COUNT(*) AS total_orders_since_launch,\n    ROUND(100.0 * SUM(CASE WHEN day_part = 'Night' THEN 1 ELSE 0 END) / COUNT(*), 4) AS night_order_share_pct\nFROM fact_orders\nWHERE since_launch = TRUE",
+      "rows": [
+        {
+          "night_orders": 29343.0,
+          "total_orders_since_launch": 173726,
+          "night_order_share_pct": 16.8904
+        }
+      ]
+    },
+    "Q4": {
+      "sql": "SELECT\n    day_part,\n    COUNT(*) AS orders,\n    ROUND(AVG(gmv), 2) AS avg_order_value_gmv_inr,\n    ROUND(AVG(net_gmv), 2) AS avg_net_gmv_inr\nFROM fact_orders\nWHERE since_launch = TRUE\nGROUP BY day_part\nORDER BY day_part DESC",
+      "rows": [
+        {
+          "day_part": "Night",
+          "orders": 29343,
+          "avg_order_value_gmv_inr": 475.08,
+          "avg_net_gmv_inr": 462.16
+        },
+        {
+          "day_part": "Day",
+          "orders": 144383,
+          "avg_order_value_gmv_inr": 575.3,
+          "avg_net_gmv_inr": 564.89
+        }
+      ]
+    },
+    "Q5": {
+      "sql": "SELECT\n    day_part,\n    COUNT(*) AS orders,\n    SUM(is_on_time) AS on_time_orders,\n    ROUND(100.0 * SUM(is_on_time) / COUNT(*), 2) AS on_time_pct,\n    ROUND(AVG(delivered_minutes), 2) AS avg_delivered_min,\n    ROUND(AVG(promised_minutes), 2) AS avg_promised_min\nFROM fact_orders\nWHERE since_launch = TRUE\nGROUP BY day_part\nORDER BY day_part DESC",
+      "rows": [
+        {
+          "day_part": "Night",
+          "orders": 29343,
+          "on_time_orders": 23566.0,
+          "on_time_pct": 80.31,
+          "avg_delivered_min": 12.51,
+          "avg_promised_min": 15.0
+        },
+        {
+          "day_part": "Day",
+          "orders": 144383,
+          "on_time_orders": 96136.0,
+          "on_time_pct": 66.58,
+          "avg_delivered_min": 9.12,
+          "avg_promised_min": 10.0
+        }
+      ]
+    },
+    "Q6": {
+      "sql": "WITH store_night_total AS (\n    SELECT SUM(night_store_cost_inr) AS total_night_store_cost,\n           COUNT(*) AS total_store_nights,\n           SUM(CASE WHEN night_order_count = 0 THEN 1 ELSE 0 END) AS zero_order_store_nights\n    FROM store_night_costs\n)\nSELECT\n    f.day_part,\n    COUNT(*) AS orders,\n    ROUND(AVG(f.net_revenue), 2) AS avg_net_revenue,\n    ROUND(AVG(f.rider_cost), 2) AS avg_rider_cost,\n    ROUND(AVG(f.packaging_cost), 2) AS avg_packaging_cost,\n    ROUND(\n        CASE WHEN f.day_part = 'Night'\n             THEN (SELECT total_night_store_cost FROM store_night_total) / COUNT(*)\n             ELSE 0.0\n        END, 2\n    ) AS avg_night_store_cost_incl_zero_nights,\n    ROUND(\n        AVG(f.net_revenue - f.rider_cost - f.packaging_cost)\n        - CASE WHEN f.day_part = 'Night'\n               THEN (SELECT total_night_store_cost FROM store_night_total) / COUNT(*)\n               ELSE 0.0\n          END, 2\n    ) AS contribution_margin_per_order_inr,\n    ROUND(\n        AVG(f.contribution_margin_net_refunds), 2\n    ) AS cm_per_order_net_refunds_sensitivity\nFROM fact_orders f\nWHERE f.since_launch = TRUE\nGROUP BY f.day_part\nORDER BY f.day_part DESC",
+      "rows": [
+        {
+          "day_part": "Night",
+          "orders": 29343,
+          "avg_net_revenue": 113.71,
+          "avg_rider_cost": 58.0,
+          "avg_packaging_cost": 7.0,
+          "avg_night_store_cost_incl_zero_nights": 70.23,
+          "contribution_margin_per_order_inr": -21.52,
+          "cm_per_order_net_refunds_sensitivity": -24.36
+        },
+        {
+          "day_part": "Day",
+          "orders": 144383,
+          "avg_net_revenue": 138.99,
+          "avg_rider_cost": 34.81,
+          "avg_packaging_cost": 7.0,
+          "avg_night_store_cost_incl_zero_nights": 0.0,
+          "contribution_margin_per_order_inr": 97.17,
+          "cm_per_order_net_refunds_sensitivity": 94.88
+        }
+      ]
+    },
+    "Q7": {
+      "sql": "WITH city_store_cost AS (\n    SELECT city, SUM(night_store_cost_inr) AS city_night_store_cost\n    FROM store_night_costs\n    GROUP BY city\n)\nSELECT\n    f.city,\n    COUNT(*) AS night_orders,\n    ROUND(AVG(f.gmv), 2) AS aov_gmv,\n    ROUND(AVG(f.net_revenue), 2) AS avg_net_revenue,\n    ROUND(AVG(f.rider_cost), 2) AS avg_rider_cost,\n    ROUND(AVG(f.packaging_cost), 2) AS avg_packaging_cost,\n    ROUND(MAX(csc.city_night_store_cost) / COUNT(*), 2) AS avg_night_store_cost,\n    ROUND(AVG(f.net_revenue - f.rider_cost - f.packaging_cost) - MAX(csc.city_night_store_cost) / COUNT(*), 2) AS cm_per_night_order_inr,\n    ROUND(SUM(f.net_revenue - f.rider_cost - f.packaging_cost) - MAX(csc.city_night_store_cost), 2) AS total_night_cm_inr\nFROM fact_orders f\nJOIN city_store_cost csc ON f.city = csc.city\nWHERE f.since_launch = TRUE AND f.day_part = 'Night'\nGROUP BY f.city\nORDER BY cm_per_night_order_inr ASC",
+      "rows": [
+        {
+          "city": "Hyderabad",
+          "night_orders": 5061,
+          "aov_gmv": 478.21,
+          "avg_net_revenue": 114.65,
+          "avg_rider_cost": 58.0,
+          "avg_packaging_cost": 7.0,
+          "avg_night_store_cost": 101.8,
+          "cm_per_night_order_inr": -52.14,
+          "total_night_cm_inr": -263896.17
+        },
+        {
+          "city": "Gurugram",
+          "night_orders": 5239,
+          "aov_gmv": 471.39,
+          "avg_net_revenue": 112.68,
+          "avg_rider_cost": 58.0,
+          "avg_packaging_cost": 7.0,
+          "avg_night_store_cost": 98.34,
+          "cm_per_night_order_inr": -50.65,
+          "total_night_cm_inr": -265379.95
+        },
+        {
+          "city": "Mumbai",
+          "night_orders": 8973,
+          "aov_gmv": 472.94,
+          "avg_net_revenue": 113.01,
+          "avg_rider_cost": 58.0,
+          "avg_packaging_cost": 7.0,
+          "avg_night_store_cost": 57.42,
+          "cm_per_night_order_inr": -9.41,
+          "total_night_cm_inr": -84421.58
+        },
+        {
+          "city": "Bengaluru",
+          "night_orders": 10070,
+          "aov_gmv": 477.32,
+          "avg_net_revenue": 114.39,
+          "avg_rider_cost": 58.0,
+          "avg_packaging_cost": 7.0,
+          "avg_night_store_cost": 51.16,
+          "cm_per_night_order_inr": -1.77,
+          "total_night_cm_inr": -17815.72
+        }
+      ]
+    },
+    "Q8": {
+      "sql": "WITH cust_night AS (\n    SELECT customer_id, COUNT(*) AS night_orders\n    FROM fact_orders\n    WHERE since_launch = TRUE AND day_part = 'Night'\n    GROUP BY customer_id\n)\nSELECT\n    COUNT(*) AS night_customers,\n    SUM(CASE WHEN night_orders >= 2 THEN 1 ELSE 0 END) AS repeat_night_customers,\n    ROUND(100.0 * SUM(CASE WHEN night_orders >= 2 THEN 1 ELSE 0 END) / COUNT(*), 2) AS night_repeat_rate_pct\nFROM cust_night",
+      "rows": [
+        {
+          "night_customers": 8968,
+          "repeat_night_customers": 7687.0,
+          "night_repeat_rate_pct": 85.72
+        }
+      ]
+    },
+    "Q9": {
+      "sql": "SELECT\n    day_part,\n    COUNT(*) AS orders,\n    SUM(is_refunded) AS refunded_orders,\n    ROUND(SUM(refund_amount), 2) AS refunded_gmv_inr,\n    ROUND(SUM(gmv), 2) AS gross_gmv_inr,\n    ROUND(100.0 * SUM(refund_amount) / SUM(gmv), 4) AS refund_rate_gmv_pct,\n    ROUND(100.0 * SUM(is_refunded) / COUNT(*), 4) AS refund_rate_order_pct\nFROM fact_orders\nWHERE since_launch = TRUE\nGROUP BY day_part\nORDER BY day_part DESC",
+      "rows": [
+        {
+          "day_part": "Night",
+          "orders": 29343,
+          "refunded_orders": 1357.0,
+          "refunded_gmv_inr": 378998.28,
+          "gross_gmv_inr": 13940154.26,
+          "refund_rate_gmv_pct": 2.7188,
+          "refund_rate_order_pct": 4.6246
+        },
+        {
+          "day_part": "Day",
+          "orders": 144383,
+          "refunded_orders": 4320.0,
+          "refunded_gmv_inr": 1503782.75,
+          "gross_gmv_inr": 83063651.18,
+          "refund_rate_gmv_pct": 1.8104,
+          "refund_rate_order_pct": 2.992
+        }
+      ]
+    },
+    "Q10": {
+      "sql": "SELECT\n    COUNT(*) AS duplicate_order_id_rows_removed,\n    (SELECT COUNT(*) FROM raw_orders) - (SELECT COUNT(*) FROM (SELECT DISTINCT * FROM raw_orders)) AS exact_full_row_duplicates\nFROM staged_orders\nWHERE rn_order_id > 1",
+      "rows": [
+        {
+          "duplicate_order_id_rows_removed": 3702,
+          "exact_full_row_duplicates": 1133
+        }
+      ]
+    },
+    "Q11": {
+      "sql": "SELECT\n    COUNT(*) AS raw_rows_in_utc,\n    ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM raw_orders), 2) AS pct_of_raw_rows\nFROM raw_orders\nWHERE source_system = 'legacy_pos'",
+      "rows": [
+        {
+          "raw_rows_in_utc": 102224,
+          "pct_of_raw_rows": 30.04
+        }
+      ]
+    },
+    "Q12": {
+      "sql": "WITH group_users AS (\n    SELECT experiment_group, COUNT(*) AS assigned_users\n    FROM dim_experiment\n    GROUP BY experiment_group\n),\ngroup_night_orders AS (\n    SELECT experiment_group, COUNT(*) AS night_orders\n    FROM fact_orders\n    WHERE since_launch = TRUE AND day_part = 'Night'\n    GROUP BY experiment_group\n),\nrates AS (\n    SELECT\n        u.experiment_group,\n        u.assigned_users,\n        COALESCE(o.night_orders, 0) AS night_orders,\n        COALESCE(o.night_orders, 0) * 1.0 / u.assigned_users AS night_orders_per_user\n    FROM group_users u\n    LEFT JOIN group_night_orders o ON u.experiment_group = o.experiment_group\n)\nSELECT\n    experiment_group,\n    assigned_users,\n    night_orders,\n    ROUND(night_orders_per_user, 6) AS night_orders_per_user,\n    ROUND(\n        100.0 * (\n            MAX(CASE WHEN experiment_group = 'free_delivery' THEN night_orders_per_user END) OVER ()\n            / MAX(CASE WHEN experiment_group = 'control' THEN night_orders_per_user END) OVER ()\n            - 1.0\n        ), 2\n    ) AS lift_pct_free_vs_control\nFROM rates\nORDER BY experiment_group",
+      "rows": [
+        {
+          "experiment_group": "control",
+          "assigned_users": 20902,
+          "night_orders": 13589,
+          "night_orders_per_user": 0.650129,
+          "lift_pct_free_vs_control": 14.85
+        },
+        {
+          "experiment_group": "free_delivery",
+          "assigned_users": 21098,
+          "night_orders": 15754,
+          "night_orders_per_user": 0.746706,
+          "lift_pct_free_vs_control": 14.85
+        }
+      ]
+    }
+  },
+  "srm": {
+    "n_free_delivery": 21098,
+    "n_control": 20902,
+    "pct_free_delivery": 50.233,
+    "chi2": 0.9147,
+    "p_value": 0.3389,
+    "srm_detected": false
+  },
+  "city_balance_chi2": {
+    "chi2": 2.4062,
+    "p_value": 0.4925
+  },
+  "novelty_trend": {
+    "slope_pct_pts_per_week": -4.258,
+    "r_squared": 0.814,
+    "p_value": 0.0022,
+    "early_w1_w2_avg_lift_pct": 31.88,
+    "late_w7_w8_avg_lift_pct": 3.72,
+    "wk9_lift_pct": 36.57,
+    "wk16_lift_pct": -0.03
+  },
+  "halo_did": {
+    "did_day_orders_per_user": {
+      "n_treat": 8968,
+      "n_ctrl": 33032,
+      "mean_treat": -0.014830508474576272,
+      "mean_ctrl": 0.038175102930491644,
+      "diff": -0.05300561140506792,
+      "se": 0.03115489992990495,
+      "ci_low": -0.11407329004462062,
+      "ci_high": 0.008062067234484785,
+      "rel_lift_pct": -138.8486404387156,
+      "t_stat": -1.7013571388232551,
+      "p_value": 0.08889780166648435,
+      "significant_5pct": false
+    },
+    "did_day_cm_per_user": {
+      "n_treat": 8968,
+      "n_ctrl": 33032,
+      "mean_treat": -2.304699732381802,
+      "mean_ctrl": 2.6301359348510545,
+      "diff": -4.934835667232857,
+      "se": 3.555417543197152,
+      "ci_low": -11.903914114271258,
+      "ci_high": 2.0342427798055436,
+      "rel_lift_pct": -187.62663943878317,
+      "t_stat": -1.3879764070678702,
+      "p_value": 0.16516578899066467,
+      "significant_5pct": false
+    },
+    "itt_day_orders_per_user": {
+      "n_treat": 21098,
+      "n_ctrl": 20902,
+      "mean_treat": 3.4539292823964356,
+      "mean_ctrl": 3.421299397186872,
+      "diff": 0.03262988520956345,
+      "se": 0.029901438476350146,
+      "ci_low": -0.02597754694935544,
+      "ci_high": 0.09123731736848234,
+      "rel_lift_pct": 0.9537278507807013,
+      "t_stat": 1.0912480092010055,
+      "p_value": 0.2751700305902763,
+      "significant_5pct": false
+    },
+    "itt_day_cm_per_user": {
+      "n_treat": 21098,
+      "n_ctrl": 20902,
+      "mean_treat": 336.54957241444686,
+      "mean_ctrl": 331.5372155965936,
+      "diff": 5.012356817853231,
+      "se": 3.102564259533229,
+      "ci_low": -1.068732739855517,
+      "ci_high": 11.093446375561978,
+      "rel_lift_pct": 1.511853445723615,
+      "t_stat": 1.6155529421999222,
+      "p_value": 0.10619852061643004,
+      "significant_5pct": false
+    }
+  },
+  "forecast_metrics": {
+    "model": "Holt-Winters Additive Exponential Smoothing (seasonal_periods=7)",
+    "holdout_days": 14,
+    "mae": 23.6,
+    "rmse": 26.7,
+    "mape_pct": 4.61,
+    "seasonal_naive_mae": 19.36,
+    "next_28d_total_orders": 13433.0,
+    "last_28d_actual_orders": 14280,
+    "pct_change_vs_last_28d": -5.93,
+    "total_95_low": 12041.0,
+    "total_95_high": 14824.0
+  },
+  "cfo_totals": {
+    "night_orders": 29343.0,
+    "day_orders": 144383.0,
+    "night_gmv": 13940154.26,
+    "night_net_gmv": 13561155.98,
+    "night_net_revenue": 3336581.57,
+    "night_rider_cost": 1701894.0,
+    "night_packaging_cost": 205401.0,
+    "night_store_cost": 2060800.0,
+    "night_total_cm": -631513.43,
+    "night_total_cm_net_ref": -714893.05,
+    "day_total_cm": 14030313.76,
+    "night_cm_ctrl_per_order": -8.31,
+    "night_cm_free_per_order": -32.91
+  },
+  "variable_cm_night": {
+    "var_cm_all_night": 48.71,
+    "var_cm_ctrl_night": 61.99,
+    "var_cm_free_night": 37.26,
+    "night_aov": 475.08
+  }
+}

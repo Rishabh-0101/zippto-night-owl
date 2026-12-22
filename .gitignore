@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.env
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Streamlit secrets
+.streamlit/secrets.toml
+
+# Local DB & raw duplicate archive (processed parquet files are committed for Streamlit Cloud)
+data/processed/zippto.duckdb
+data/raw/*.zip
+*.duckdb.wal
+*.tmp

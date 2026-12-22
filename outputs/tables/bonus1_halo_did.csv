@@ -1,0 +1,3 @@
+user_segment,users,avg_pre_day_orders,avg_post_day_orders,diff_day_orders,pct_change_day_orders,avg_pre_day_gmv,avg_post_day_gmv,diff_day_cm,avg_post_night_cm
+Night Adopter,8968,3.454,3.439,-0.015,-0.43,1991.08,1976.54,-2.3,-70.42
+Day Only,33032,3.399,3.437,0.038,1.12,1960.87,1978.02,2.63,0.0

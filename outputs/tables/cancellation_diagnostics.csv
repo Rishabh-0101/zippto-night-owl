@@ -1,0 +1,4 @@
+period,day_part,delivered,cancelled,cancel_rate_pct
+Post-Launch,Night,29343.0,1253.0,4.1
+Post-Launch,Day,144383.0,3684.0,2.49
+Pre-Launch,Day,143255.0,3724.0,2.53

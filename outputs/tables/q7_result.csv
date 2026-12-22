@@ -1,0 +1,5 @@
+city,night_orders,aov_gmv,avg_net_revenue,avg_rider_cost,avg_packaging_cost,avg_night_store_cost,cm_per_night_order_inr,total_night_cm_inr
+Hyderabad,5061,478.21,114.65,58.0,7.0,101.8,-52.14,-263896.17
+Gurugram,5239,471.39,112.68,58.0,7.0,98.34,-50.65,-265379.95
+Mumbai,8973,472.94,113.01,58.0,7.0,57.42,-9.41,-84421.58
+Bengaluru,10070,477.32,114.39,58.0,7.0,51.16,-1.77,-17815.72
